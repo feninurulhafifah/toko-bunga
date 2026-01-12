@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Web Mercator - Lokasi Toko Bunga di Sukabumi</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+<body>
+    <h1>Peta Web Mercator - Toko Bunga di Kota Sukabumi</h1>
+    <div id="map" style="height: 500px; background-color: rgb(240, 255, 240); border: 2px solid #333;"></div>
+
+    <script>
+        // Inisialisasi peta Sukabumi
+        var map = L.map('map').setView([-6.9232, 106.9281], 13);
+
+        // Tambahkan peta dasar OSM
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Tambahkan data GeoJSON lokasi toko bunga
+        var tokoBunga = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": { "type": "Point", "coordinates": [106.9269, -6.9235] },
+                    "properties": { "nama": "Toko Bunga Mawar Indah", "alamat": "Jl. Suryakencana No.45, Sukabumi" }
+                },
+                {
+                    "type": "Feature",
+                    "geometry": { "type": "Point", "coordinates": [106.9342, -6.9187] },
+                    "properties": { "nama": "Toko Bunga Melati Cantik", "alamat": "Jl. Ahmad Yani No.22, Sukabumi" }
+                },
+                {
+                    "type": "Feature",
+                    "geometry": { "type": "Point", "coordinates": [106.9205, -6.9311] },
+                    "properties": { "nama": "Toko Bunga Sakura Florist", "alamat": "Jl. R. Syamsudin SH No.17, Sukabumi" }
+                }
+            ]
+        };
+
+        // Tambahkan GeoJSON ke peta
+        L.geoJSON(tokoBunga, {
+            onEachFeature: function (feature, layer) {
+                layer.bindPopup("<b>" + feature.properties.nama + "</b><br>" + feature.properties.alamat);
+            }
+        }).addTo(map);
+    </script>
+</body>
+</html>

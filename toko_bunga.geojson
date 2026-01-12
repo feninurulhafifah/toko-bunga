@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "name": "toko_bunga_sukabumi",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Toko Bunga Beri Kado Sukabumi",
+        "alamat": "Jl. Suryakencana No.45, Sukabumi"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.93414709350935, -6.920385933036845]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Toko Bunga Melati Cantik",
+        "alamat": "Jl. Ahmad Yani No.22, Sukabumi"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.9342, -6.9187]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Toko Bunga Sakura Florist",
+        "alamat": "Jl. R. Syamsudin SH No.17, Sukabumi"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.9205, -6.9311]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map lokasi penting di cisaat</title>
+    <link rel="Stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script> 
+</head>
+<body>
+    
+    <h1>Map lokasi penting di cisaat</h1>
+    <div id="map" style="background-color: rgb(236, 132, 132);height: 1000px;">ini map  </div>
+
+    <script>
+        var map = L.map('map').setView([-6.906045, 106.873447],13);
+        var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map)
+        // Tambahkan geojson ke map
+        fetch("map (2).geojson")
+            .then(res => res.json())
+            .then(data => L.geoJSON(data,{
+                onEachFeature: function(feature, layer){
+                    layer.bindPopup(feature.properties.nama)
+                }
+            }).addTo(map))
+    </script>
+</body>
+</html>

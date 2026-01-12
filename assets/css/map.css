@@ -1,0 +1,16 @@
+.leaflet-popup-content-wrapper {
+  border-radius: 15px;
+}
+
+.leaflet-tooltip {
+  background: linear-gradient(135deg, #3a7bd5, #ff5fa2);
+  color: rgb(240, 231, 231);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.leaflet-interactive:hover {
+  stroke-width: 5 !important;
+  stroke: #ff5fa2 !important;
+}

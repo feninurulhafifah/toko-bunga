@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peta Kota Sukabumi - Toko Bunga</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <style>
+    /* 🌸 Styling untuk popup agar gambar tidak keluar kotak */
+    .leaflet-popup-content-wrapper {
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .popup-content {
+      width: 260px;
+      overflow: hidden;
+      border-radius: 10px;
+      font-family: "Poppins", sans-serif;
+    }
+
+    .popup-content img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 10px 10px 0 0;
+      display: block;
+    }
+
+    .popup-content h4 {
+      margin: 8px 0 4px;
+      font-size: 16px;
+      color: #333;
+      text-align: center;
+    }
+
+    .popup-content p {
+      font-size: 13px;
+      color: #555;
+      margin: 4px 8px;
+    }
+
+    /* 🌼 Efek hover untuk marker tooltip */
+    .leaflet-tooltip {
+      background: rgba(255, 255, 255, 0.9);
+      color: #222;
+      border-radius: 8px;
+      padding: 6px 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      font-size: 12px;
+      transition: all 0.3s ease-in-out;
+    }
+
+    /* Efek hover lembut untuk polyline */
+    .leaflet-interactive:hover {
+      stroke: #ff4081 !important;
+      stroke-width: 5px !important;
+      opacity: 1 !important;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="map" style="height: 600px; border: 2px solid #333;"></div>
+
+  <script>
+    // Inisialisasi peta pusat Sukabumi
+    var map = L.map('map').setView([-6.9232, 106.9281], 13);
+
+    // --- BASE MAP ---
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+
+    var satellite = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 
+      { attribution: 'Tiles © Esri & OpenStreetMap' }
+    );
+
+    // --- MARKER TOKO BUNGA ---
+    var markerLayer = L.layerGroup();
+
+    var flowerIcon = L.icon({
+      iconUrl: 'florist.png',
+      iconSize: [40, 40],
+      iconAnchor: [20, 40],
+      popupAnchor: [0, -35]
+    });
+
+    var tokoData = [
+      {
+        nama: "Beri Kado Sukabumi",
+        alamat: "Jl. R. E. Martadinata No.61, Cikole, Kota Sukabumi",
+        deskripsi: "Menyediakan berbagai macam buket bunga dan kado untuk segala acara.",
+        koord: [-6.920385933036845, 106.93414709350935],
+        foto: "images/beri-kado.jpg"
+      },
+      {
+        nama: "Gallery Rinjani (Rinjani Collection)",
+        alamat: "Jl. Raya Cemerlang No.78, Warudoyong, Kota Sukabumi",
+        deskripsi: "Pusat karangan bunga dan dekorasi acara pernikahan.",
+        koord: [-6.920725122621521, 106.9053180935095],
+        foto: "images/rinjani.png"
+      },
+      {
+        nama: "ASTER FLORIST",
+        alamat: "Jl. KH. Ahmad Sanusi No.66, Warudoyong, Kota Sukabumi",
+        deskripsi: "Menawarkan bunga segar, buket, papan ucapan, dan dekorasi ruangan.",
+        koord: [-6.916722169534663, 106.90907610084479],
+        foto: "images/aster.jpg"
+      },
+      {
+        nama: "BUNGA SUKABUMI.COM",
+        alamat: "Jl. Karamat, Gunungpuyuh, Kota Sukabumi",
+        deskripsi: "Pelopor layanan pemesanan bunga online di Sukabumi.",
+        koord: [-6.9093666270822975, 106.92176348650756],
+        foto: "images/sukabumi-com.jpg"
+      }
+    ];
+
+    // === DATABASE BUNGA (STATIC) ===
+const flowerDatabase = [
+  {
+    nama: "Mawar",
+    kondisi: "sejuk",
+    suhuMin: 20,
+    suhuMax: 30,
+    hujan: "ringan",
+    deskripsi: "Cocok untuk cuaca sejuk dan romantis"
+  },
+  {
+    nama: "Anggrek",
+    kondisi: "lembab",
+    suhuMin: 22,
+    suhuMax: 32,
+    hujan: "sedang",
+    deskripsi: "Tahan lembab dan tampilan elegan"
+  },
+  {
+    nama: "Kaktus",
+    kondisi: "panas",
+    suhuMin: 30,
+    suhuMax: 45,
+    hujan: "rendah",
+    deskripsi: "Tahan panas dan minim air"
+  },
+  {
+    nama: "Teratai",
+    kondisi: "hujan",
+    suhuMin: 18,
+    suhuMax: 30,
+    hujan: "tinggi",
+    deskripsi: "Ideal untuk curah hujan tinggi"
+  },
+  {
+    nama: "Lavender",
+    kondisi: "kering",
+    suhuMin: 20,
+    suhuMax: 28,
+    hujan: "rendah",
+    deskripsi: "Wangi dan cocok cuaca cerah"
+  }
+];
+
+
+    tokoData.forEach(toko => {
+      var popupHTML = `
+        <div class='popup-content'>
+          <img src='${toko.foto}' alt='${toko.nama}'>
+          <h4>${toko.nama}</h4>
+          <p><b>Alamat:</b> ${toko.alamat}</p>
+          <p>${toko.deskripsi}</p>
+        </div>`;
+      
+      var marker = L.marker(toko.koord, { icon: flowerIcon })
+        .bindPopup(popupHTML)
+        .bindTooltip(`<b>${toko.nama}</b><br>${toko.alamat}`, {
+          direction: 'top',
+          sticky: true
+        });
+      
+      markerLayer.addLayer(marker);
+    });
+
+    // --- POLYLINE JALAN ANTAR TOKO BUNGA ---
+    var polylineLayer = L.geoJSON({
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": { "nama": "Jalan Antar Toko Bunga 1" },
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [106.92160261152287, -6.909483238177927],
+              [106.92197617843266, -6.910076603980315],
+              [106.92070605093943, -6.911374589077383],
+              [106.92010834388378, -6.914044718639914],
+              [106.91928649668057, -6.916195645369427],
+              [106.91723187867592, -6.915973136161966],
+              [106.91599910787278, -6.919088255528081],
+              [106.90908812003931, -6.917048596361042]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": { "nama": "Jalan Antar Toko Bunga 2" },
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [106.90909632383818, -6.9170173278955644],
+              [106.90723679406199, -6.9159011433082185],
+              [106.906890835034, -6.915385980301707],
+              [106.90651604608638, -6.91522856927061],
+              [106.9057813046361, -6.91658676995597],
+              [106.9056083251221, -6.917860363129435],
+              [106.90588220935291, -6.918075013326259],
+              [106.90576688967695, -6.91870465333966],
+              [106.90619933846256, -6.918790513277131],
+              [106.9060551888669, -6.9193199825418645],
+              [106.90566598496008, -6.91943446230492],
+              [106.90544976056731, -6.920722357726888]
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": { "nama": "Jalan Antar Toko Bunga 3" },
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [106.93416730234628, -6.920697862566357],
+              [106.9356207675554, -6.920806078185365],
+              [106.93631116353066, -6.91719887751762],
+              [106.93565710418653, -6.914854182309071],
+              [106.93314987669811, -6.914493458935624],
+              [106.93256849061441, -6.91507061620041],
+              [106.93235047083311, -6.914096662907653],
+              [106.92769938216202, -6.911535516891462],
+              [106.92711799607662, -6.910814064804541],
+              [106.92602789716977, -6.911463371732339],
+              [106.92188552132183, -6.910164756984884],
+              [106.92177651143038, -6.9094793755402435]
+            ]
+          }
+        }
+      ]
+    }, {
+      style: {
+        color: 'blue',
+        weight: 3,
+        opacity: 0.7
+      },
+      coordsToLatLng: coords => new L.LatLng(coords[1], coords[0]),
+      onEachFeature: function (feature, layer) {
+        layer.bindTooltip(feature.properties.nama, {
+          direction: "top",
+          offset: [0, -10],
+          opacity: 0.9
+        });
+        layer.bindPopup(`
+          <b>${feature.properties.nama}</b><br>
+          <img src="https://i.imgur.com/5KtdZtP.png" width="250px"><br>
+          Rute pengantaran antar toko bunga di wilayah Sukabumi.
+        `);
+      }
+    });
+
+    // --- POLYGON AREA ---
+    var polygonLayer = L.polygon([
+      [-6.9225, 106.9255],
+      [-6.9210, 106.9300],
+      [-6.9260, 106.9320],
+      [-6.9280, 106.9265]
+    ], {
+      color: "red",
+      fillColor: "#f03",
+      fillOpacity: 0.2
+    }).bindPopup("Area pusat kota Sukabumi");
+
+    // CUACA 
+    // layer cuaca
+var weatherLayer = L.layerGroup();
+
+// icon cuaca
+var weatherIcon = L.icon({
+  iconUrl: "https://cdn-icons-png.flaticon.com/512/1779/1779940.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -35]
+});
+
+// koordinat Sukabumi
+const lat = -6.9181;
+const lon = 106.9267;
+
+// API Open-Meteo
+const WEATHER_API = `
+https://api.open-meteo.com/v1/forecast
+?latitude=${lat}
+&longitude=${lon}
+&hourly=temperature_2m,relativehumidity_2m,precipitation
+&current_weather=true
+&timezone=auto
+`;
+
+
+fetch(WEATHER_API)
+  .then(res => res.json())
+  .then(data => {
+
+    const suhu = data.current_weather.temperature;
+    const waktu = data.current_weather.time;
+
+    // ambil index jam sekarang
+    const idx = data.hourly.time.indexOf(waktu);
+
+    const kelembaban = data.hourly.relativehumidity_2m[idx];
+    const hujan = data.hourly.precipitation[idx];
+
+    const popupCuaca = `
+      <b>🌦️ Cuaca Sukabumi (Realtime)</b><hr>
+      🕒 Waktu: ${waktu}<br>
+      🌡️ Suhu: ${suhu} °C<br>
+      💧 Kelembaban: ${kelembaban} %<br>
+      🌧️ Curah Hujan: ${hujan} mm
+    `;
+
+    // L.marker([lat, lon], { icon: weatherIcon })
+    //   .bindPopup(popupCuaca)
+    //   .addTo(weatherLayer);
+
+
+  })
+  .catch(err => console.error("Gagal ambil cuaca:", err));
+
+// AKTIFKAN LAYER
+weatherLayer.addTo(map);
+
+
+
+
+// --- Tambahkan batas wilayah Sukabumi (GeoJSON) ---
+fetch("map.geojson")
+  .then(res => res.json())
+  .then(data => {
+    var batasLayer = L.geoJSON(data, {
+      style: {
+        color: "green",
+        weight: 2,
+        fillOpacity: 0.1,
+        dashArray: "5,5"
+      },
+      interactive:false,
+      onEachFeature: function (feature, layer) {
+        layer.bindPopup("<b>Batas Administratif Kota Sukabumi</b>");
+      }
+    }).addTo(map);
+
+    // Tambahkan ke layer kontrol
+    
+  })
+  .catch(err => console.error("Gagal memuat batas wilayah:", err));
+
+
+    // --- CONTROL LAYER ---
+    var baseMaps = {
+  "OpenStreetMap": osm,
+  "Satellite": satellite
+};
+
+var overlayMaps = {
+  "Toko Bunga 🌸": markerLayer,
+  "Rute Pengantaran 🚚": polylineLayer,
+  "Area Pusat Kota 🟥": polygonLayer,
+  "Cuaca Realtime 🌦️": weatherLayer
+};
+
+
+
+L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+// Aktifkan default
+markerLayer.addTo(map);
+polylineLayer.addTo(map);
+polygonLayer.addTo(map);
+weatherLayer.addTo(map);
+
+    //penambahan buffer
+    // Load Turf.js
+var turfScript = document.createElement("script");
+turfScript.src = "https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js";
+document.head.appendChild(turfScript);
+
+turfScript.onload = function () {
+
+  // Ambil titik toko bunga sebagai POI
+  const poi = turf.featureCollection(
+    tokoData.map(t => turf.point([t.koord[1], t.koord[0]], { name: t.nama }))
+  );
+
+  let bufferLayer, userMarker, nearestMarker;
+
+  map.on("click", function(e) {
+
+    const userLoc = [e.latlng.lng, e.latlng.lat];
+
+    // hapus layer sebelumnya
+    if (bufferLayer) map.removeLayer(bufferLayer);
+    if (userMarker) map.removeLayer(userMarker);
+    if (nearestMarker) map.removeLayer(nearestMarker);
+
+    // marker lokasi user
+    userMarker = L.marker(e.latlng)
+      .addTo(map)
+      .bindPopup("Lokasi Kamu")
+      .openPopup();
+
+    // BUAT BUFFER
+    const buff = turf.buffer(
+      turf.point(userLoc),
+      500,
+      { units: "meters" }
+    );
+
+    bufferLayer = L.geoJSON(buff, {
+      color: "red",
+      fillOpacity: 0.1
+    }).addTo(map);
+
+    // Titik di dalam buffer
+    const inside = turf.pointsWithinPolygon(poi, buff);
+
+    inside.features.forEach(f => {
+      L.circleMarker(
+        [f.geometry.coordinates[1], f.geometry.coordinates[0]],
+        { radius: 10, color: "purple" }
+      ).addTo(map)
+        .bindPopup("Dalam radius: " + f.properties.name);
+    });
+
+    // Titik terdekat
+    const nearest = turf.nearestPoint(turf.point(userLoc), poi);
+
+    nearestMarker = L.circleMarker(
+      [nearest.geometry.coordinates[1], nearest.geometry.coordinates[0]],
+      { radius: 10, color: "blue" }
+    ).addTo(map)
+      .bindPopup("Nearest: " + nearest.properties.name)
+      .openPopup();
+
+// --- CUACA REALTIME (FIXED) ---
+var weatherLayer = L.layerGroup();
+var weatherIcon = L.icon({
+  iconUrl: "https://cdn-icons-png.flaticon.com/512/1779/1779940.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -35]
+});
+
+// Fungsi untuk mengambil dan menampilkan cuaca
+function showWeatherPopup(lat, lng, element) {
+  const WEATHER_API = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true&hourly=temperature_2m,relativehumidity_2m,precipitation&timezone=auto`;
+  
+  fetch(WEATHER_API)
+    .then(res => res.json())
+    .then(data => {
+      const weather = data.current_weather;
+      const idx = data.hourly.time.findIndex(t => t.startsWith(weather.time.slice(0, 13)));
+      
+      
+
+      // REKOMENDASI BUNGA BERDASARKAN CUACA
+      let flowerRecommendations = [];
+      let reasons = [];
+      
+      // Logika AI untuk rekomendasi bunga
+      if (weather.temperature > 30) {
+        flowerRecommendations.push("Kaktus", "Lidah Mertua", "Kamboja");
+        reasons.push("Suhu panas, pilih tanaman tahan kering");
+      } else if (weather.temperature >= 20) {
+        flowerRecommendations.push("Mawar", "Anggrek", "Melati", "Lavender");
+        reasons.push("Suhu ideal untuk bunga hias");
+      } else {
+        flowerRecommendations.push("Tulip", "Daisy", "Bunga Matahari");
+        reasons.push("Suhu sejuk cocok untuk bunga musim dingin");
+      }
+      
+      if (data.hourly.precipitation[idx] > 5) {
+        flowerRecommendations = ["Teratai", "Eceng Gondok", "Papirus"];
+        reasons.push("Hujan lebat, pilih tanaman air");
+      }
+      
+      // Buat konten popup
+      const popupContent = `
+        <div style="padding: 10px; max-width: 250px;">
+          <h4 style="margin: 0 0 10px 0; color: #2c3e50;">🌤️ Cuaca Sukabumi</h4>
+          <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+            <div><strong>🌡️ Suhu:</strong> ${weather.temperature}°C</div>
+            <div><strong>💨 Angin:</strong> ${weather.windspeed} km/jam</div>
+            <div><strong>💧 Kelembaban:</strong> ${data.hourly.relativehumidity_2m[idx] || 'N/A'}%</div>
+            <div><strong>🌧️ Hujan:</strong> ${data.hourly.precipitation[idx] || 0} mm</div>
+          </div>
+          
+          <h5 style="margin: 10px 0 5px 0; color: #27ae60;">🌸 REKOMENDASI BUNGA:</h5>
+          <div style="background: #e8f5e9; padding: 8px; border-radius: 6px;">
+            <strong>${[...new Set(flowerRecommendations)].slice(0, 3).join(", ")}</strong>
+            <p style="margin: 5px 0 0 0; font-size: 12px; color: #555;">
+              ${reasons[0] || "Kondisi cuaca normal untuk bunga umum"}
+            </p>
+          </div>
+          
+
+        </div>
+      `;
+      
+      // Bind popup ke elemen yang sesuai
+      if (element && element.bindPopup) {
+        element.bindPopup(popupContent).openPopup();
+      }
+      
+      return popupContent;
+    })
+    .catch(err => {
+      console.error("Gagal mengambil data cuaca:", err);
+      return "<div style='padding: 10px;'>⚠️ Gagal memuat data cuaca</div>";
+    });
+}
+
+// 1. CUACA UTAMA DI PUSAT KOTA (langsung muncul)
+const mainWeatherMarker = L.marker([-6.9181, 106.9267], { 
+  icon: weatherIcon,
+  title: "Cuaca Sukabumi"
+}).addTo(weatherLayer);
+
+// Tampilkan popup cuaca utama saat marker diklik
+mainWeatherMarker.on('click', function(e) {
+  showWeatherPopup(e.latlng.lat, e.latlng.lng, this);
+});
+
+// Buka popup cuaca otomatis saat halaman dimuat
+setTimeout(() => {
+  showWeatherPopup(-6.9181, 106.9267, mainWeatherMarker);
+}, 1000);
+
+// 2. CUACA SAAT KLIK PETA (di dalam event click)
+map.on("click", function(e) {
+  // Hapus buffer sebelumnya
+  if (window.currentBuffer) map.removeLayer(window.currentBuffer);
+  
+  // Buat buffer 500m
+  const buffer = turf.circle([e.latlng.lng, e.latlng.lat], 500, {
+    units: 'meters',
+    steps: 32
+  });
+  
+  window.currentBuffer = L.geoJSON(buffer, {
+    style: {
+      color: '#e74c3c',
+      weight: 2,
+      fillColor: '#e74c3c',
+      fillOpacity: 0.1
+    }
+  }).addTo(map);
+  
+  // Tampilkan cuaca untuk lokasi yang diklik
+  showWeatherPopup(e.latlng.lat, e.latlng.lng, window.currentBuffer);
+  
+  // Cari toko dalam radius
+  const clickedPoint = turf.point([e.latlng.lng, e.latlng.lat]);
+  const nearbyStores = tokoData.filter(toko => {
+    const storePoint = turf.point([toko.koord[1], toko.koord[0]]);
+    const distance = turf.distance(clickedPoint, storePoint, { units: 'kilometers' });
+    return distance <= 0.5; // 500m
+  });
+  
+  // Highlight toko terdekat
+  nearbyStores.forEach(store => {
+    L.circleMarker(store.koord, {
+      radius: 12,
+      color: '#27ae60',
+      fillColor: '#2ecc71',
+      fillOpacity: 0.8
+    }).addTo(map).bindPopup(`<b>${store.nama}</b><br>Dalam radius 500m`);
+  });
+});
+
+// --- TAMBAHKAN KE LAYER CONTROL ---
+var baseMaps = {
+  "OpenStreetMap": osm,
+  "Satellite": satellite
+};
+
+var overlayMaps = {
+  "Toko Bunga 🌸": markerLayer,
+  "Rute Pengantaran 🚚": polylineLayer,
+  "Area Pusat Kota 🟥": polygonLayer,
+  "Cuaca & Rekomendasi 🌦️": weatherLayer  // Nama layer diperjelas
+};
+
+L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+// Aktifkan layer default
+markerLayer.addTo(map);
+weatherLayer.addTo(map);  // PASTIKAN weatherLayer ditambahkan ke map
+polygonLayer.addTo(map);
+
+  });
+
+  
+};
+
+  </script>
+</body>
+</html>
